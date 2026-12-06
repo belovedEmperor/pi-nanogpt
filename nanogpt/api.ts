@@ -27,7 +27,12 @@ function mapModels(list: any[], subOnly = false) {
         cacheWrite: 0,
       },
       contextWindow: m.context_length ?? 128000,
-      maxTokens: m.max_output_tokens ?? 4096,
+      // shortcut: routes can reject the catalog cap; MiniMax-M4 400s above 262144
+      // though its catalog says 524288. Remove per-model overrides as routes are
+      // verified or nano-gpt.com fixes its metadata.
+      ...((m.max_output_tokens
+        ? { maxTokens: m.id === "minimax/minimax-m4" ? Math.min(m.max_output_tokens, 262144) : m.max_output_tokens }
+        : {}) as any),
     };
     if (model.reasoning && efforts.length) {
       const map: Record<string, string | null> = {};
